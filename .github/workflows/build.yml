@@ -1,0 +1,24 @@
+name: Build images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [vote, result, worker]
+    uses: sheriffmj/sadia_vpc/.github/workflows/reusable-app-build.yml@7c4383e3d32b4dc4608a8a8102c1677d3a200160
+    with:
+      registry: ghcr
+      image_name: voting-app-${{ matrix.service }}
+      context: ${{ matrix.service }}
+      dockerfile: ${{ matrix.service }}/Dockerfile
