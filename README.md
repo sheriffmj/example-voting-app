@@ -1,3 +1,35 @@
+> **About this fork**
+>
+> This fork is a working example of my [reusable app build template](https://github.com/sheriffmj/sadia_vpc/blob/main/.github/workflows/reusable-app-build.yml). The caller is [`.github/workflows/build.yml`](.github/workflows/build.yml): one job per service, pinned to a template commit SHA. Upstream's Docker Hub workflows were removed.
+>
+> **What the pipeline does:** for vote (Python), result (Node) and worker (.NET), it builds the image with a registry-backed BuildKit cache and scans it with Trivy. It pushes to GHCR only when the scan passes, and never from pull requests. A HIGH or CRITICAL finding with a fix available fails the build.
+>
+> **What the scan gate caught on the first run, and the fixes:**
+>
+> | Service | Found | Cause | Fix |
+> |---|---|---|---|
+> | vote | 11 HIGH | Unpatched Debian packages; old copies bundled inside setuptools | `apt-get upgrade` in the image; removed setuptools after install |
+> | result | 37 (36 HIGH, 1 CRITICAL) after leaving Node 18 | Old Express and Socket.IO dependencies; npm's bundled `tar` | Refreshed `package-lock.json`; removed npm from the runtime image |
+> | worker | 55 (48 HIGH, 7 CRITICAL) | .NET 7 (end of life) on Debian 11; old Npgsql and Redis client | Moved to .NET 10 LTS; updated Npgsql and StackExchange.Redis; `apt-get upgrade` in the runtime image |
+>
+> All 3 images now pass with 0 fixable HIGH or CRITICAL findings, and the app was checked end to end with `docker compose`.
+>
+> **Build cache:** the Build image step, cold vs fully cached (rerun of the same commit):
+>
+> | Service | Cold | Cached |
+> |---|---|---|
+> | vote | 32s | 10s |
+> | result | 38s | 15s |
+> | worker | 36s | 15s |
+>
+> The remaining 10–15s is fixed overhead: starting the builder, and importing and exporting the cache. On a normal commit, the dependency layers hit and only the code layers rebuild.
+>
+> **Images:** `ghcr.io/sheriffmj/voting-app-vote`, `-result` and `-worker`, tagged with the commit SHA.
+>
+> The original README follows.
+
+---
+
 # Example Voting App
 
 A simple distributed application running across multiple Docker containers.
