@@ -1,7 +1,8 @@
-FROM node:18-slim
+FROM node:24-slim
 
 # add curl for healthcheck
 RUN apt-get update && \
+    apt-get upgrade -y && \
     apt-get install -y --no-install-recommends curl tini && \
     rm -rf /var/lib/apt/lists/*
 
@@ -14,7 +15,8 @@ COPY package*.json ./
 
 RUN npm ci && \
  npm cache clean --force && \
- mv /usr/local/app/node_modules /node_modules
+ mv /usr/local/app/node_modules /node_modules && \
+ rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY . .
 
